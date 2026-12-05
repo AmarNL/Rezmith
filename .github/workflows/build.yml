@@ -1,0 +1,20 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Round-trip tests
+        run: |
+          swift run reshacker -open Tests/Fixtures/demo.rc -save "$RUNNER_TEMP/demo.res" -action compile -log CONSOLE
+          swift run rhtest Tests/Fixtures/demo.rc "$RUNNER_TEMP/demo.res"
+      - name: Build app bundle
+        run: ./scripts/build_app.sh
