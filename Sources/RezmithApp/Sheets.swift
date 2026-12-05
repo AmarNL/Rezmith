@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 // MARK: - Generic form sheet
 
@@ -760,7 +760,7 @@ final class PreferencesWindow: NSObject {
 
 enum AboutBox {
     static let author = "Amar Rassam"
-    static let projectURL = URL(string: "https://github.com/AmarNL/ResourceHacker-MAC")!
+    static let projectURL = URL(string: "https://github.com/AmarNL/Rezmith")!
     private static var window: NSWindow?
     private static var linkHandler: Handler?
 
@@ -773,7 +773,7 @@ enum AboutBox {
         icon.widthAnchor.constraint(equalToConstant: 96).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 96).isActive = true
 
-        let title = NSTextField(labelWithString: "Resource Hacker for macOS")
+        let title = NSTextField(labelWithString: "Rezmith")
         title.font = .systemFont(ofSize: 20, weight: .semibold)
         let version = NSTextField(labelWithString: "Version \(v)")
         version.textColor = .secondaryLabelColor
@@ -787,12 +787,12 @@ enum AboutBox {
 
         let h = Handler { NSWorkspace.shared.open(projectURL) }
         linkHandler = h
-        let link = NSButton(title: "github.com/AmarNL/ResourceHacker-MAC", target: h, action: #selector(Handler.fire))
+        let link = NSButton(title: "github.com/AmarNL/Rezmith", target: h, action: #selector(Handler.fire))
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .systemFont(ofSize: 11)
 
-        let note = NSTextField(wrappingLabelWithString: "An independent reimplementation inspired by Resource Hacker™ by Angus Johnson. Not affiliated with or endorsed by the original author.")
+        let note = NSTextField(wrappingLabelWithString: "Command lines and scripts are compatible with Resource Hacker™ by Angus Johnson. Rezmith is an independent project, not affiliated with or endorsed by its author.")
         note.font = .systemFont(ofSize: 10)
         note.textColor = .tertiaryLabelColor
         note.alignment = .center
@@ -830,7 +830,7 @@ final class HelpWindow: NSObject {
     private var textView: NSTextView?
 
     static let guiHelp = """
-    RESOURCE HACKER FOR macOS – USER GUIDE
+    REZMITH – USER GUIDE
 
     OPENING FILES
       File ▸ Open (⌘O) or drag a file onto the window or the Dock icon. Supported: Windows PE files (exe, dll, mui, scr, cpl, ocx, sys, …), compiled resource files (*.res) and resource scripts (*.rc). The resource tree on the left lists resources grouped by type; each leaf is "name : language".
@@ -848,25 +848,27 @@ final class HelpWindow: NSObject {
       Save Resource as… (⌘⇧R): saves the selected resource as a .ico/.cur/.bmp/.png/.res/.rc/.bin file.
       Save [type] group: saves every resource of a type to *.res or *.rc.
       Save All Resources to a RES / RC file.
-      Replace Icon / Replace Resource: replaces the selected resource with data from a file.
+      Replace Icon (⌘R): choose which icon or cursor group to replace (with previews) using an .ico, .cur or any image file.
+      Replace Resource: replaces the selected resource with data from a file.
+      Edit Externally (⇧⌘E): opens the resource in its default app (or any app with ⌥⇧⌘E); each save is imported back automatically.
       Add from a Resource file (*.res, *.exe, *.dll, *.rc) with a selection list.
       Add Binary or Image resource from any file.
       Add Using Script Template: dialog, menu, string table, version info, manifest, …
       Delete Resource (⌘⌫), Delete All [type], Rename (F2), Change Language (F6), Change Language of all resources.
-      Find (⌘F) / Find Next (⌘G) search resource names and decompiled text.
+      Find (⌘F) / Find Next (⌘G) search resource names and decompiled text; Find in Script (⌥⌘F) and Find and Replace (⇧⌥⌘F) work inside the editor.
 
     SAVING
       File ▸ Save writes back to the original file. When overwriting an executable, an "_original" backup is kept (see Preferences). Saving an executable removes any Authenticode signature, as the signature becomes invalid once resources change. Save As can write *.exe/*.dll, *.res or *.rc.
 
     COMMAND LINE
-      The command-line tool "reshacker" (inside ResourceHacker.app/Contents/MacOS/ and installable via Help ▸ Install Command Line Tool) provides the same command line interface as the Windows program.
+      The command-line tool "rezmith" (inside Rezmith.app/Contents/MacOS/ and installable via Help ▸ Install Command Line Tool) accepts the same command lines and script files as Resource Hacker™ on Windows.
 
     """
 
     func show() {
         if let w = window { w.makeKeyAndOrderFront(nil); return }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 640), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: true)
-        w.title = "Resource Hacker Help"
+        w.title = "Rezmith Help"
         w.isReleasedWhenClosed = false
         let sc = NSTextView.scrollableTextView()
         let tv = sc.documentView as! NSTextView

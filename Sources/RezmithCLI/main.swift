@@ -1,5 +1,5 @@
 import Foundation
-import RHCore
+import RezmithCore
 
 let args = Array(CommandLine.arguments.dropFirst())
 if args.isEmpty {

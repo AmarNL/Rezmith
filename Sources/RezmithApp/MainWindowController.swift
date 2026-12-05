@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 import UniformTypeIdentifiers
 
 // MARK: - Tree model
@@ -167,6 +167,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
         editor.onChange = { [weak self] in self?.editorChanged() }
         editor.onSelectionChange = { [weak self] line, col in self?.statusRight.stringValue = "Line \(line), Col \(col)" }
         editor.setWordWrap(Prefs.wordWrap)
+        editor.textView.usesFindBar = true
+        editor.textView.isIncrementalSearchingEnabled = true
         hexContainer.hex.onSelection = { [weak self] start, len in
             self?.statusRight.stringValue = "Offset 0x\(String(start, radix: 16, uppercase: true)), \(len) byte\(len == 1 ? "" : "s") selected"
         }
@@ -202,6 +204,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
         ("template", "Template", "doc.badge.plus", #selector(addFromTemplate(_:))),
         ("import", "Import", "square.and.arrow.down.on.square", #selector(addFromResourceFile(_:))),
         ("replace", "Replace", "arrow.triangle.2.circlepath", #selector(replaceResource(_:))),
+        ("replaceicon", "Replace Icon", "app.badge", #selector(replaceIcon(_:))),
+        ("external", "Edit Externally", "arrow.up.forward.app", #selector(editExternally(_:))),
         ("export", "Save Resource", "square.and.arrow.up", #selector(saveResourceAs(_:))),
         ("delete", "Delete", "trash", #selector(deleteResource(_:))),
         ("designer", "Designer", "rectangle.3.group", #selector(toggleDesigner(_:))),
@@ -233,7 +237,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         ["open", "save", "back", "forward", "compile"].map { .init($0) } + [.flexibleSpace] +
-        ["addbinary", "template", "import", "replace", "export", "delete", "designer", "find"].map { .init($0) }
+        ["addbinary", "template", "import", "replace", "replaceicon", "external", "export", "delete", "designer", "find"].map { .init($0) }
     }
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         toolbarItems.map { .init($0.0) } + [.flexibleSpace, .space]
@@ -861,6 +865,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
     }
 
     func windowWillClose(_ notification: Notification) {
+        externalEdits.forEach { $0.stop() }
+        externalEdits = []
         imageViewer.clear()
         dialogPanel.orderOut(nil)
         menuPanel.orderOut(nil)
@@ -1106,6 +1112,85 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
         }
     }
 
+    // MARK: Replace icon / external editing / find in script
+
+    @objc func replaceIcon(_ sender: Any?) {
+        guard requireWritable() else { return }
+        let p = NSOpenPanel()
+        p.message = "Choose the new icon (*.ico, *.cur, or an image such as PNG)"
+        p.allowedContentTypes = [.ico, .png, .jpeg, .tiff, .bmp, .heic, .image, .data]
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do {
+            let icon = try IconFiles.load(url)
+            var pre = selectedKey
+            if let k = pre, k.type != .ordinal(RT.groupIcon) && k.type != .ordinal(RT.groupCursor) { pre = nil }
+            ReplaceIconSheet.ask(set: doc.resources, newIcon: icon, fileName: url.lastPathComponent, preselect: pre, on: window) { [weak self] g in
+                guard let self = self else { return }
+                self.mutate("Replace Icon", select: g.key) {
+                    _ = try ImageUtil.addIconGroup(file: icon, name: g.name, lang: g.lang, to: self.doc.resources, mode: .addOverwrite)
+                }
+                self.statusLeft.stringValue = "Replaced \(RT.displayName(g.type)) \(g.name) with \(url.lastPathComponent)"
+            }
+        } catch { UI.error(error) }
+    }
+
+    private var externalEdits: [ExternalEditSession] = []
+
+    @objc func editExternally(_ sender: Any?) {
+        guard requireWritable(), let r = requireResource() else { return }
+        if editorDirty && !confirmLeaveEditor() { return }
+        let (ext, data) = ResourceOps.exportFile(r, in: doc.resources)
+        let url = ExternalEditSession.temporaryURL(for: r, ext: ext, docName: doc.displayName)
+        do { try Data(data).write(to: url) } catch { UI.error(error); return }
+        externalEdits.removeAll { $0.key == r.key }
+        let key = r.key
+        let session = ExternalEditSession(key: key, url: url) { [weak self] changed in self?.reimportExternal(changed, key: key) }
+        externalEdits.append(session)
+        let opened: Bool
+        if let app = (sender as? NSMenuItem)?.representedObject as? URL {
+            NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+            opened = true
+        } else {
+            opened = NSWorkspace.shared.open(url)
+        }
+        if !opened { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        statusLeft.stringValue = "Editing \(url.lastPathComponent) externally — saved changes are imported automatically."
+    }
+
+    @objc func editExternallyWith(_ sender: Any?) {
+        guard selectedResource != nil else { NSSound.beep(); return }
+        let p = NSOpenPanel()
+        p.directoryURL = URL(fileURLWithPath: "/Applications")
+        p.allowedContentTypes = [.application]
+        p.message = "Choose the app to edit the resource with"
+        guard p.runModal() == .OK, let app = p.url else { return }
+        let item = NSMenuItem()
+        item.representedObject = app
+        editExternally(item)
+    }
+
+    private func reimportExternal(_ url: URL, key: ResourceKey) {
+        guard doc.resources.get(key) != nil else { return }
+        let mask = ResourceMask(type: key.type, name: key.name, lang: key.lang)
+        mutate("Edit Externally", select: key) {
+            if key.type == .ordinal(RT.groupIcon) || key.type == .ordinal(RT.groupCursor) {
+                _ = try ImageUtil.addIconGroup(file: try IconFiles.load(url), name: key.name, lang: key.lang, to: doc.resources, mode: .addOverwrite)
+            } else {
+                let keys = try ResourceOps.addFile(url, mask: mask, to: doc.resources, mode: .addOverwrite)
+                if keys.isEmpty { throw RHError("Nothing could be imported from \(url.lastPathComponent).") }
+            }
+        }
+        statusLeft.stringValue = "Imported changes from \(url.lastPathComponent)"
+    }
+
+    @objc func findInScript(_ sender: Any?) {
+        guard contentBox.subviews.first === editor else { NSSound.beep(); return }
+        window?.makeFirstResponder(editor.textView)
+        let item = NSMenuItem()
+        item.tag = (sender as? NSMenuItem)?.tag ?? NSTextFinder.Action.showReplaceInterface.rawValue
+        editor.textView.performTextFinderAction(item)
+    }
+
     // MARK: Navigation
 
     @objc func goBack(_ sender: Any?) { navigate(-1) }
@@ -1188,6 +1273,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
         let m = NSMenu()
         m.add("Save Resource as…", #selector(saveResourceAs(_:)), "", [], target: self)
         m.add("Replace Resource…", #selector(replaceResource(_:)), "", [], target: self)
+        m.add("Edit Externally", #selector(editExternally(_:)), "", [], target: self)
+        m.add("Edit Externally With…", #selector(editExternallyWith(_:)), "", [], target: self)
         m.sep()
         m.add("Rename Resource…", #selector(renameResource(_:)), "", [], target: self)
         m.add("Change Language…", #selector(changeLanguage(_:)), "", [], target: self)
@@ -1214,6 +1301,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSOutlin
         case #selector(saveResourceAs(_:)), #selector(renameResource(_:)), #selector(changeLanguage(_:)), #selector(replaceResource(_:)):
             return hasRes && (action == #selector(saveResourceAs(_:)) || writable)
         case #selector(deleteResource(_:)): return writable && selectedType != nil
+        case #selector(replaceIcon(_:)): return writable && doc.resources.items.contains { $0.type == .ordinal(RT.groupIcon) || $0.type == .ordinal(RT.groupCursor) }
+        case #selector(editExternally(_:)), #selector(editExternallyWith(_:)): return writable && hasRes
+        case #selector(findInScript(_:)): return contentBox.subviews.first === editor
         case #selector(saveTypeGroup(_:)): return selectedType != nil
         case #selector(deleteTypeGroup(_:)), #selector(changeLanguageOfType(_:)): return writable && selectedType != nil
         case #selector(saveAllResources(_:)): return !doc.resources.isEmpty

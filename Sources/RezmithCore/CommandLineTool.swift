@@ -1,6 +1,6 @@
 import Foundation
 
-/// Implements Resource Hacker's command-line switches and script files.
+/// Implements the command-line switches and script files (compatible with Resource Hacker™ syntax).
 public final class RHCommandLine {
     public static let version = "5.2.8-mac"
 
@@ -43,7 +43,7 @@ public final class RHCommandLine {
     static func configureLog(_ log: Log, _ value: String?) {
         switch value?.uppercased() {
         case nil:
-            log.file = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("resourcehacker.log")
+            log.file = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("rezmith.log")
         case "CONSOLE"?, "CON"?:
             log.toConsole = true
         case "NUL"?, "NULL"?, "NONE"?:
@@ -344,7 +344,7 @@ public final class RHCommandLine {
 public enum Help {
     public static let main = """
     ==================================
-    Resource Hacker Command Line Help:
+    Rezmith Command Line Help:
     ==================================
 
     -help             : displays these abbreviated help instructions.
@@ -354,7 +354,7 @@ public enum Help {
 
     public static let commandLine = """
     ====================================
-    Resource Hacker Command Line Syntax:
+    Rezmith Command Line Syntax:
     ====================================
 
     Switch     Parameter
@@ -376,7 +376,7 @@ public enum Help {
     -mask    : resource mask - Type,Name,Language
                commas are mandatory but each of type, name & language are optional
     -log     : filename or CONSOLE or NUL (CONSOLE can be abbreviated to CON)
-               optional - if omitted, defaults to resourcehacker.log
+               optional - if omitted, defaults to rezmith.log
     -script  : filename - a multi-command script file, NOT a resource script
                (see -help script). Other switches are ignored.
     -help    : options - commandline or script (always written to the console)
@@ -388,19 +388,19 @@ public enum Help {
     3. File names that contain spaces must be enclosed within double quotes.
 
     Examples:
-      reshacker -open resources.rc -save resources.res -action compile -log NUL
-      reshacker -open old.exe -save new.exe -action addskip -res my.ico -mask ICONGROUP,MAINICON,
-      reshacker -open source.exe -save ./icons -action extract -mask ICONGROUP,, -log CON
-      reshacker -open source.exe -save dialogs.rc -action extract -mask DIALOG,,
-      reshacker -script myscript.txt
+      rezmith -open resources.rc -save resources.res -action compile -log NUL
+      rezmith -open old.exe -save new.exe -action addskip -res my.ico -mask ICONGROUP,MAINICON,
+      rezmith -open source.exe -save ./icons -action extract -mask ICONGROUP,, -log CON
+      rezmith -open source.exe -save dialogs.rc -action extract -mask DIALOG,,
+      rezmith -script myscript.txt
     """
 
     public static let script = """
     ====================================
-    Resource Hacker Script Syntax:
+    Rezmith Script Syntax:
     ====================================
 
-    reshacker -script filename
+    rezmith -script filename
 
     A script file is a text file with the following layout:
 

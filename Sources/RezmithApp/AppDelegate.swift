@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var controllers: [MainWindowController] = []
@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         launched = true
-        // Files passed as plain arguments (e.g. `open -a ResourceHacker file.exe --args` or direct execution)
+        // Files passed as plain arguments (e.g. `open -a Rezmith file.exe --args` or direct execution)
         let args = Array(CommandLine.arguments.dropFirst()).filter { !$0.hasPrefix("-") }
         var urls = pendingOpen
         for a in args where FileManager.default.fileExists(atPath: a) { urls.append(URL(fileURLWithPath: a)) }
@@ -96,14 +96,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func showAbout(_ sender: Any?) { AboutBox.show() }
 
     @objc func installCommandLineTool(_ sender: Any?) {
-        let cli = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/reshacker")
+        let cli = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/rezmith")
         guard FileManager.default.fileExists(atPath: cli.path) else {
-            UI.alert("Command line tool not found", info: "The reshacker tool should be at \(cli.path)."); return
+            UI.alert("Command line tool not found", info: "The rezmith tool should be at \(cli.path)."); return
         }
-        let dest = URL(fileURLWithPath: "/usr/local/bin/reshacker")
+        let dest = URL(fileURLWithPath: "/usr/local/bin/rezmith")
         let cmd = "ln -sf '\(cli.path)' '\(dest.path)'"
         let choice = UI.ask("Install the command line tool?",
-                            info: "A link named \"reshacker\" will be created in /usr/local/bin pointing to:\n\(cli.path)\n\nAlternatively, run this in Terminal:\n\(cmd)",
+                            info: "A link named \"rezmith\" will be created in /usr/local/bin pointing to:\n\(cli.path)\n\nAlternatively, run this in Terminal:\n\(cmd)",
                             buttons: ["Copy Command", "Cancel"], style: .informational)
         if choice == 0 {
             NSPasteboard.general.clearContents()
@@ -125,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             main.addItem(item)
             return m
         }
-        let appName = "Resource Hacker"
+        let appName = "Rezmith"
         let app = top(appName)
         app.add("About \(appName)", #selector(showAbout(_:)), "", [], target: self)
         app.sep()
@@ -170,6 +170,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         edit.sep()
         edit.add("Find…", #selector(MainWindowController.find(_:)), "f")
         edit.add("Find Next", #selector(MainWindowController.findNext(_:)), "g")
+        edit.sep()
+        edit.add("Find in Script…", #selector(MainWindowController.findInScript(_:)), "f", [.command, .option]).tag = NSTextFinder.Action.showFindInterface.rawValue
+        edit.add("Find and Replace in Script…", #selector(MainWindowController.findInScript(_:)), "f", [.command, .option, .shift]).tag = NSTextFinder.Action.showReplaceInterface.rawValue
 
         let action = top("Action")
         action.add("Compile Script", #selector(MainWindowController.compileScript(_:)), fkey(5), [])
@@ -179,6 +182,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         action.add("Save All Resources…", #selector(MainWindowController.saveAllResources(_:)), "")
         action.sep()
         action.add("Replace Resource…", #selector(MainWindowController.replaceResource(_:)), "r", [.command, .option])
+        action.add("Replace Icon…", #selector(MainWindowController.replaceIcon(_:)), "r", .command)
+        action.sep()
+        action.add("Edit Externally", #selector(MainWindowController.editExternally(_:)), "e", [.command, .shift])
+        action.add("Edit Externally With…", #selector(MainWindowController.editExternallyWith(_:)), "e", [.command, .shift, .option])
         action.sep()
         let add = NSMenu()
         add.add("From a Resource File (*.res, *.rc, *.exe, *.dll)…", #selector(MainWindowController.addFromResourceFile(_:)), "i", [.command, .shift])
@@ -222,7 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.windowsMenu = win
 
         let help = top("Help")
-        help.add("Resource Hacker Help", #selector(showHelp(_:)), "?", .command, target: self)
+        help.add("Rezmith Help", #selector(showHelp(_:)), "?", .command, target: self)
         NSApp.helpMenu = help
         return main
     }

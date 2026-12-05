@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 /// Read-only hex + ASCII viewer with selection.
 final class HexView: NSView {

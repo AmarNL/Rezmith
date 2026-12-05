@@ -1,6 +1,6 @@
 import AppKit
 import AVFoundation
-import RHCore
+import RezmithCore
 
 /// Draws an image scaled with nearest-neighbour sampling over a checkerboard.
 final class PixelImageView: NSView {

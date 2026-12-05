@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 /// WYSIWYG menu designer: a menu bar with drop-down columns for the selected path.
 final class MenuCanvas: NSView, NSMenuItemValidation {

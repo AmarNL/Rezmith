@@ -2,18 +2,18 @@
 import PackageDescription
 
 let package = Package(
-    name: "ResourceHackerMac",
+    name: "Rezmith",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "RHCore", targets: ["RHCore"]),
-        .executable(name: "reshacker", targets: ["reshacker"]),
-        .executable(name: "ResourceHacker", targets: ["ResourceHacker"]),
+        .library(name: "RezmithCore", targets: ["RezmithCore"]),
+        .executable(name: "rezmith", targets: ["rezmith"]),
+        .executable(name: "RezmithApp", targets: ["RezmithApp"]),
     ],
     targets: [
-        .target(name: "RHCore", path: "Sources/RHCore"),
-        .executableTarget(name: "reshacker", dependencies: ["RHCore"], path: "Sources/reshacker"),
+        .target(name: "RezmithCore", path: "Sources/RezmithCore"),
+        .executableTarget(name: "rezmith", dependencies: ["RezmithCore"], path: "Sources/RezmithCLI"),
+        .executableTarget(name: "RezmithApp", dependencies: ["RezmithCore"], path: "Sources/RezmithApp"),
         // Round-trip test harness: swift run rhtest <files…>
-        .executableTarget(name: "rhtest", dependencies: ["RHCore"], path: "Tests/rhtest"),
-        .executableTarget(name: "ResourceHacker", dependencies: ["RHCore"], path: "Sources/ResourceHacker"),
+        .executableTarget(name: "rhtest", dependencies: ["RezmithCore"], path: "Tests/rhtest"),
     ]
 )

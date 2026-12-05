@@ -14,7 +14,7 @@ jobs:
         run: swift build
       - name: Round-trip tests
         run: |
-          swift run reshacker -open Tests/Fixtures/demo.rc -save "$RUNNER_TEMP/demo.res" -action compile -log CONSOLE
+          swift run rezmith -open Tests/Fixtures/demo.rc -save "$RUNNER_TEMP/demo.res" -action compile -log CONSOLE
           swift run rhtest Tests/Fixtures/demo.rc "$RUNNER_TEMP/demo.res"
       - name: Build app bundle
         run: ./scripts/build_app.sh

@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 enum SyntaxMode { case rc, dfm, xml, plain }
 

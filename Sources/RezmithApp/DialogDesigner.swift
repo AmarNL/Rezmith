@@ -1,5 +1,5 @@
 import AppKit
-import RHCore
+import RezmithCore
 
 /// Renders a DialogTemplate the way Windows would (approximately) and lets the user edit it.
 final class DialogCanvas: NSView, NSMenuItemValidation {

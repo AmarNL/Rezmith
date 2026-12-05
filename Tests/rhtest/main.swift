@@ -1,5 +1,5 @@
 import Foundation
-import RHCore
+import RezmithCore
 
 // Round-trip self tests. Usage: rhtest <file.exe|dll|res> ...
 var failures = 0

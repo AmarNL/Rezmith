@@ -1,18 +1,18 @@
 #!/bin/bash
-# Builds ResourceHacker.app (GUI + bundled `reshacker` command-line tool) into ./build
+# Builds Rezmith.app (GUI + bundled `rezmith` command-line tool) into ./build
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 
-swift build -c "$CONFIG" --product ResourceHacker
-swift build -c "$CONFIG" --product reshacker
+swift build -c "$CONFIG" --product RezmithApp
+swift build -c "$CONFIG" --product rezmith
 BIN="$(swift build -c "$CONFIG" --show-bin-path)"
 
-APP="build/ResourceHacker.app"
+APP="build/Rezmith.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/ResourceHacker" "$APP/Contents/MacOS/ResourceHacker"
-cp "$BIN/reshacker" "$APP/Contents/MacOS/reshacker"
+cp "$BIN/RezmithApp" "$APP/Contents/MacOS/RezmithApp"
+cp "$BIN/rezmith" "$APP/Contents/MacOS/rezmith"
 
 # Icon
 ICONSET="build/AppIcon.iconset"
@@ -27,10 +27,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Resource Hacker</string>
-  <key>CFBundleDisplayName</key><string>Resource Hacker</string>
-  <key>CFBundleExecutable</key><string>ResourceHacker</string>
-  <key>CFBundleIdentifier</key><string>com.amarrassam.ResourceHackerMac</string>
+  <key>CFBundleName</key><string>Rezmith</string>
+  <key>CFBundleDisplayName</key><string>Rezmith</string>
+  <key>CFBundleExecutable</key><string>RezmithApp</string>
+  <key>CFBundleIdentifier</key><string>com.amarrassam.Rezmith</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
