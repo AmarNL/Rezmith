@@ -329,7 +329,8 @@ public final class PEFile {
             // Append a new section.
             let secTable = optOffset + sizeOfOptionalHeader
             let newHdr = secTable + secs.count * 40
-            let firstRaw = secs.filter { $0.sizeOfRawData > 0 }.map { Int($0.pointerToRawData) }.min() ?? sizeOfHeaders
+            let rawStarts: [Int] = secs.filter { $0.sizeOfRawData > 0 }.map { Int($0.pointerToRawData) }
+            let firstRaw: Int = rawStarts.min() ?? Int(sizeOfHeaders)
             if newHdr + 40 > min(sizeOfHeaders, firstRaw) {
                 throw RHError("There is no room in the PE header for a new resource section")
             }
