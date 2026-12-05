@@ -42,6 +42,7 @@ Made by **Amar Rassam**.
 ```bash
 ./scripts/build_app.sh          # release build → build/Rezmith.app
 ./scripts/build_app.sh debug    # faster debug build
+./scripts/build_app.sh release --universal   # Apple silicon + Intel
 ```
 
 The command-line tool is bundled at `Rezmith.app/Contents/MacOS/rezmith` (Help ▸ Install Command Line Tool links it into `/usr/local/bin`), or run it straight from the package:
@@ -70,3 +71,7 @@ swift run rhtest Tests/Fixtures/demo.rc path/to/any.exe path/to/any.res
 ```
 
 Every resource is decompiled, recompiled and compared byte-for-byte; `.res` and PE files are also rewritten and re-read.
+
+## Download
+
+Get the latest build from [Releases](https://github.com/AmarNL/Rezmith/releases). See [CHANGELOG.md](CHANGELOG.md) for what changed.

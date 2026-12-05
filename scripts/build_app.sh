@@ -2,11 +2,14 @@
 # Builds Rezmith.app (GUI + bundled `rezmith` command-line tool) into ./build
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Usage: build_app.sh [release|debug] [--universal]
 CONFIG="${1:-release}"
+ARCHS=()
+if [[ "${2:-}" == "--universal" ]]; then ARCHS=(--arch arm64 --arch x86_64); fi
 
-swift build -c "$CONFIG" --product RezmithApp
-swift build -c "$CONFIG" --product rezmith
-BIN="$(swift build -c "$CONFIG" --show-bin-path)"
+swift build -c "$CONFIG" ${ARCHS[@]+"${ARCHS[@]}"} --product RezmithApp
+swift build -c "$CONFIG" ${ARCHS[@]+"${ARCHS[@]}"} --product rezmith
+BIN="$(swift build -c "$CONFIG" ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)"
 
 APP="build/Rezmith.app"
 rm -rf "$APP"
@@ -21,7 +24,7 @@ swift scripts/make_icon.swift "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"
 
-VERSION="1.0.0"
+VERSION="${VERSION:-1.0.0}"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
